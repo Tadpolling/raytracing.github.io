@@ -8,7 +8,22 @@
 #include "vec3.h"
 #include "ray.h"
 
+bool hit_sphere(const point3& center, double radius, const ray& r) {
+	// CQ is the vector center - origin (of the ray)
+	auto CQ = center - r.origin();
+	auto a = dot(r.direction(), r.direction());
+	auto b = -2 * dot(r.direction(), CQ);
+	auto c = dot(CQ, CQ) - radius * radius;
+	
+	// calculating discriminant of the quadratic equation to see if there are any solutions
+	return (b * b - 4 * a * c) >= 0;
+}
+
+
 color ray_color(const ray& r) {
+	if (hit_sphere(point3(0, 0, -1), 0.5, r))
+		return color(1, 0, 0);
+
 	auto unit_ray = unit_vector(r.direction());
 	auto a = (unit_ray.y() + 1) * 0.5; // changing range to be from 0 to 1
 	return (1 - a) * color(1, 1, 1) + a * color(0, 0, 1);
