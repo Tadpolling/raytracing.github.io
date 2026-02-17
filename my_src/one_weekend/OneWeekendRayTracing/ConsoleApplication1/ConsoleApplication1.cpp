@@ -4,66 +4,28 @@
 #include "utility.h"
 #include "hittable_list.h"
 #include "sphere.h"
+#include "camera.h"
 
 
-color ray_color(const ray& r, const hittable& world) {
-	hit_record rec;
-	if (world.hit(r, interval(0, infinity), rec)) {
-		return 0.5 * (rec.normal + color(1, 1, 1));
-	}
-
-	auto unit_ray = unit_vector(r.direction());
-	auto a = (unit_ray.y() + 1) * 0.5; // changing range to be from 0 to 1
-	return (1 - a) * color(1, 1, 1) + a * color(0, 0, 1);
-}
 
 int main()
 {
-	// ratio = width / height 
-	auto aspect_ration = 16.0 / 9.0;
-	int width = 400;
 
-	// Calculate the image height
-	int height = std::max(int(width / aspect_ration), 1);
+
+	
 
 	hittable_list world;
 	world.add(make_shared<sphere>(point3(0, 0, -1), 0.5));
 	world.add(make_shared<sphere>(point3(0, -100.5, -1), 100));
 
-	// Camera 
-	auto focal_length = 1.0;
-	auto viewport_height = 2.0;
-	auto viewport_width = viewport_height * (double(width) / height);
-	auto camera_center = point3(0, 0, 0);
+	camera cam;
 
-	// Vectors 
-	auto viewport_u = vec3(viewport_width, 0, 0);
-	auto viewport_v = vec3(0, -viewport_height, 0);
+	cam.aspect_ratio = 16.0 / 9.0;
+	cam.width = 400;
+	cam.render(world);
+	
 
-	// Calculate pixel deltas from pixel to pixel
-	auto pixel_delta_u = viewport_u / width;
-	auto pixel_delta_v = viewport_v / height;
 
-	// 
-	auto viewpor_upper_left = camera_center - (vec3(0, 0, focal_length) + viewport_u / 2 + viewport_v / 2);
-	auto pixel_origin_location = viewpor_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
-
-	// Render
-	std::cout << "P3\n" << width << " " << height << "\n255\n";
-
-	for (int j = 0; j < height; j++) {
-		std::clog << "\rScanlines remaining: " << (height - j) << ' ' << std::flush;
-		for (int i = 0; i < width; i++) {
-			auto pixel_center = pixel_origin_location + (i * pixel_delta_u) + (j * pixel_delta_v);
-			auto ray_direction = pixel_center - camera_center;
-			ray r(camera_center, ray_direction);
-
-			color pixel_color = ray_color(r, world);
-
-			write_color(std::cout, pixel_color);
-		}
-	}
-	std::clog << "\rDone.                        \n";
 }
 
 // Run program: Ctrl + F5 or Debug > Start Without Debugging menu

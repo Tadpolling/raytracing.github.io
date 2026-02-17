@@ -1,0 +1,73 @@
+#pragma once
+#include "utility.h"
+#include "hittable.h"
+
+class camera {
+public:
+	// ratio = width / height 
+	double aspect_ratio = 16.0 / 9.0;
+	int width = 400;
+
+	void render(const hittable& world) {
+
+		initialize();
+		// Render
+		std::cout << "P3\n" << width << " " << height << "\n255\n";
+
+		for (int j = 0; j < height; j++) {
+			std::clog << "\rScanlines remaining: " << (height - j) << ' ' << std::flush;
+			for (int i = 0; i < width; i++) {
+				auto pixel_center = pixel_origin_location + (i * pixel_delta_u) + (j * pixel_delta_v);
+				auto ray_direction = pixel_center - center;
+				ray r(center, ray_direction);
+
+				color pixel_color = ray_color(r, world);
+
+				write_color(std::cout, pixel_color);
+			}
+		}
+		std::clog << "\rDone.                        \n";
+	}
+
+private:
+	int height;
+	point3 center;
+	point3 pixel_origin_location;
+	vec3 pixel_delta_u;
+	vec3 pixel_delta_v;
+
+	color ray_color(const ray& r, const hittable& world) {
+		hit_record rec;
+		if (world.hit(r, interval(0, infinity), rec)) {
+			return 0.5 * (rec.normal + color(1, 1, 1));
+		}
+
+		auto unit_ray = unit_vector(r.direction());
+		auto a = (unit_ray.y() + 1) * 0.5; // changing range to be from 0 to 1
+		return (1 - a) * color(1, 1, 1) + a * color(0, 0, 1);
+	}
+
+	void initialize() {
+		// Calculate the image height
+		height = std::max(int(width / aspect_ratio), 1);
+
+
+		// Camera 
+		auto focal_length = 1.0;
+		auto viewport_height = 2.0;
+		auto viewport_width = viewport_height * (double(width) / height);
+		center = point3(0, 0, 0);
+
+		// Vectors 
+		auto viewport_u = vec3(viewport_width, 0, 0);
+		auto viewport_v = vec3(0, -viewport_height, 0);
+
+		// Calculate pixel deltas from pixel to pixel
+		pixel_delta_u = viewport_u / width;
+		pixel_delta_v = viewport_v / height;
+
+		// 
+		auto viewpor_upper_left = center - (vec3(0, 0, focal_length) + viewport_u / 2 + viewport_v / 2);
+		pixel_origin_location = viewpor_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
+	}
+};
