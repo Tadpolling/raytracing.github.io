@@ -8,6 +8,7 @@ public:
 	double aspect_ratio = 16.0 / 9.0;
 	int width = 400;
 	int num_samples_per_pixel = 10;
+	int max_bounces = 10;
 
 	void render(const hittable& world) {
 
@@ -21,7 +22,7 @@ public:
 				color pixel_color(0, 0, 0);
 				for (int sample = 0; sample < num_samples_per_pixel; sample++) {
 					ray r = sample_random_ray(i, j);
-					pixel_color += ray_color(r, world);
+					pixel_color += ray_color(r, max_bounces, world);
 				}
 				write_color(std::cout, pixel_samples_scale * pixel_color);
 			}
@@ -37,10 +38,15 @@ private:
 	vec3 pixel_delta_u;
 	vec3 pixel_delta_v;
 
-	color ray_color(const ray& r, const hittable& world) {
+	color ray_color(const ray& r, int depth, const hittable& world) {
+
+		if (depth <= 0)
+			return color(0, 0, 0);
+
 		hit_record rec;
 		if (world.hit(r, interval(0, infinity), rec)) {
-			return 0.5 * (rec.normal + color(1, 1, 1));
+			vec3 direction = random_on_hemisphere(rec.normal);
+			return 0.5 * ray_color(ray(rec.p, direction), depth - 1, world);
 		}
 
 		auto unit_ray = unit_vector(r.direction());
