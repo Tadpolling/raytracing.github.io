@@ -44,14 +44,14 @@ private:
 			return color(0, 0, 0);
 
 		hit_record rec;
-		if (world.hit(r, interval(0, infinity), rec)) {
-			vec3 direction = random_on_hemisphere(rec.normal);
+		if (world.hit(r, interval(0.001, infinity), rec)) {
+			vec3 direction = rec.normal + random_unit_vector();
 			return 0.5 * ray_color(ray(rec.p, direction), depth - 1, world);
 		}
 
 		auto unit_ray = unit_vector(r.direction());
 		auto a = (unit_ray.y() + 1) * 0.5; // changing range to be from 0 to 1
-		return (1 - a) * color(1, 1, 1) + a * color(0, 0, 1);
+		return (1 - a) * color(1, 1, 1) + a * color(0.5, 0.7, 1);
 	}
 
 	void initialize() {
