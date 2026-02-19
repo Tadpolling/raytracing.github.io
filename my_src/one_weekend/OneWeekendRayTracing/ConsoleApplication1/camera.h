@@ -7,6 +7,7 @@ public:
 	// ratio = width / height 
 	double aspect_ratio = 16.0 / 9.0;
 	int width = 400;
+	int num_samples_per_pixel = 10;
 
 	void render(const hittable& world) {
 
@@ -17,13 +18,12 @@ public:
 		for (int j = 0; j < height; j++) {
 			std::clog << "\rScanlines remaining: " << (height - j) << ' ' << std::flush;
 			for (int i = 0; i < width; i++) {
-				auto pixel_center = pixel_origin_location + (i * pixel_delta_u) + (j * pixel_delta_v);
-				auto ray_direction = pixel_center - center;
-				ray r(center, ray_direction);
-
-				color pixel_color = ray_color(r, world);
-
-				write_color(std::cout, pixel_color);
+				color pixel_color(0, 0, 0);
+				for (int sample = 0; sample < num_samples_per_pixel; sample++) {
+					ray r = sample_random_ray(i, j);
+					pixel_color += ray_color(r, world);
+				}
+				write_color(std::cout, pixel_samples_scale * pixel_color);
 			}
 		}
 		std::clog << "\rDone.                        \n";
@@ -31,6 +31,7 @@ public:
 
 private:
 	int height;
+	double pixel_samples_scale;
 	point3 center;
 	point3 pixel_origin_location;
 	vec3 pixel_delta_u;
@@ -51,6 +52,7 @@ private:
 		// Calculate the image height
 		height = std::max(int(width / aspect_ratio), 1);
 
+		pixel_samples_scale = 1.0 / num_samples_per_pixel;
 
 		// Camera 
 		auto focal_length = 1.0;
@@ -69,5 +71,22 @@ private:
 		// 
 		auto viewpor_upper_left = center - (vec3(0, 0, focal_length) + viewport_u / 2 + viewport_v / 2);
 		pixel_origin_location = viewpor_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
+	}
+
+	ray sample_random_ray(int i, int j) const
+	{
+		auto offset = sample_square();
+		auto pixel_sample = pixel_origin_location + ((i + offset.x()) * pixel_delta_u) + ((j + offset.y()) * pixel_delta_v);
+
+		auto ray_origin = center;
+		auto ray_direction = pixel_sample - ray_origin;
+
+		return ray(ray_origin, ray_direction);
+	}
+
+	vec3 sample_square() const
+	{
+		// Returns vector in unit square around 0,0
+		return vec3(random_double() - 0.5, random_double() - 0.5, 0);
 	}
 };

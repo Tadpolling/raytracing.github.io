@@ -10,10 +10,6 @@
 
 int main()
 {
-
-
-	
-
 	hittable_list world;
 	world.add(make_shared<sphere>(point3(0, 0, -1), 0.5));
 	world.add(make_shared<sphere>(point3(0, -100.5, -1), 100));
@@ -23,9 +19,6 @@ int main()
 	cam.aspect_ratio = 16.0 / 9.0;
 	cam.width = 400;
 	cam.render(world);
-	
-
-
 }
 
 // Run program: Ctrl + F5 or Debug > Start Without Debugging menu
