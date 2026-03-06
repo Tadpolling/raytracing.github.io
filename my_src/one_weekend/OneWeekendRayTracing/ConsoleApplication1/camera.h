@@ -10,6 +10,11 @@ public:
 	int width = 400;
 	int num_samples_per_pixel = 10;
 	int max_bounces = 10;
+	double vfov = 90; // vertical view angle (field of view)
+
+	point3 lookfrom = point3(0, 0, 0);
+	point3 lookat = point3(0, 0, -1);
+	point3 vup = point3(0, 1, 0);
 
 	void render(const hittable& world) {
 
@@ -38,6 +43,7 @@ private:
 	point3 pixel_origin_location;
 	vec3 pixel_delta_u;
 	vec3 pixel_delta_v;
+	vec3 u, v, w; // Camera frame basis vectors
 
 	color ray_color(const ray& r, int depth, const hittable& world) {
 
@@ -65,22 +71,30 @@ private:
 
 		pixel_samples_scale = 1.0 / num_samples_per_pixel;
 
+		center = lookfrom;
+
 		// Camera 
-		auto focal_length = 1.0;
-		auto viewport_height = 2.0;
+		auto focal_length = (lookfrom - lookat).length();
+		auto theta = degrees_to_radians(vfov);
+		auto h = std::tan(theta / 2);
+		auto viewport_height = 2 * h * focal_length;
 		auto viewport_width = viewport_height * (double(width) / height);
-		center = point3(0, 0, 0);
+
+		// Calculate u,v,w basis vectors 
+		w = unit_vector(lookfrom - lookat);
+		u = unit_vector(cross(vup, w));
+		v = cross(w, u);
 
 		// Vectors 
-		auto viewport_u = vec3(viewport_width, 0, 0);
-		auto viewport_v = vec3(0, -viewport_height, 0);
+		auto viewport_u = viewport_width * u; // Vector across viewport horizontal edge
+		auto viewport_v = viewport_height * -v; // Vector down viewoprt vertical edge
 
 		// Calculate pixel deltas from pixel to pixel
 		pixel_delta_u = viewport_u / width;
 		pixel_delta_v = viewport_v / height;
 
-		// 
-		auto viewpor_upper_left = center - (vec3(0, 0, focal_length) + viewport_u / 2 + viewport_v / 2);
+		// Calculate the location of the upper left pixel 
+		auto viewpor_upper_left = center - (focal_length * w + viewport_u / 2 + viewport_v / 2);
 		pixel_origin_location = viewpor_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
 	}
 

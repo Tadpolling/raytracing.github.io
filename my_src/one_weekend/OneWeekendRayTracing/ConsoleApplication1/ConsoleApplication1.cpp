@@ -29,6 +29,7 @@ int main()
 	cam.width = 400;
 	cam.num_samples_per_pixel = 100;
 	cam.max_bounces = 50;
+	cam.vfov = 40;
 	cam.render(world);
 }
 
